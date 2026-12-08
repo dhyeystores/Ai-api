@@ -34,6 +34,7 @@ DEFAULT_VERCEL_GATEWAY_MODEL = os.getenv(
 )
 MAX_FREE_COMPLETION_TOKENS = 32768
 UI_INDEX_PATH = Path(__file__).resolve().parent.parent / "ui" / "index.html"
+UI_DOCS_PATH = Path(__file__).resolve().parent.parent / "ui" / "docs.html"
 
 app = FastAPI(
     title="AI API — Free Keyless Multi-Provider Gateway",
@@ -376,6 +377,14 @@ async def console_ui() -> HTMLResponse:
     if UI_INDEX_PATH.exists():
         return HTMLResponse(content=UI_INDEX_PATH.read_text(encoding="utf-8"))
     return HTMLResponse(content="<h1>AI API Gateway</h1><p>UI file missing.</p>", status_code=404)
+
+
+@app.get("/guide", response_class=HTMLResponse)
+@app.get("/documentation", response_class=HTMLResponse)
+async def developer_docs() -> HTMLResponse:
+    if UI_DOCS_PATH.exists():
+        return HTMLResponse(content=UI_DOCS_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(content="<h1>AI API Documentation</h1><p>Docs file missing.</p>", status_code=404)
 
 
 @app.get("/health")

@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI API — Developer Documentation & Interactive Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #1e1b4b 0%, #09090b 48%, #020617 100%);
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .code-tab-active {
+      background: rgba(236, 72, 153, 0.18);
+      color: #f9a8d4;
+      border-color: rgba(236, 72, 153, 0.45);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+
+<body class="text-slate-100 antialiased">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900/95 border border-white/10 px-4 py-3 text-sm shadow-2xl">
+    <div class="flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Header -->
+    <header class="card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500 via-violet-500 to-indigo-500 flex items-center justify-center font-bold text-lg shadow-lg shadow-pink-500/20">
+          AI
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">AI API — Developer Documentation</h1>
+          <p class="text-xs text-slate-400">Free Keyless Multi-Provider Gateway • Customize Model, Role, Temperature &amp; Test Live</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">← Playground</a>
+        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">Swagger /docs ↗</a>
+        <a href="/api/providers" target="_blank" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">/api/providers ↗</a>
+      </div>
+    </header>
+
+    <!-- Base URL & Auth -->
+    <section class="card rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <h2 class="text-xs uppercase tracking-wider text-slate-400 mb-1.5">Base URL</h2>
+        <div class="flex gap-2">
+          <input id="baseUrlInput" type="text" readonly
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-emerald-300 w-full" />
+          <button onclick="copyText(document.getElementById('baseUrlInput').value, 'Copied Base URL!')"
+            class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs">Copy</button>
+        </div>
+      </div>
+      <div>
+        <h2 class="text-xs uppercase tracking-wider text-slate-400 mb-1.5">Authentication (Optional)</h2>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Keyless by default. If <code class="text-pink-300 bg-pink-500/10 px-1.5 py-0.5 rounded">AI_API_SECRET</code> is set on the server, pass
+          <code class="text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">Authorization: Bearer &lt;secret&gt;</code> or <code class="text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">?secret=...</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Interactive Customizer & Code Generator -->
+    <section class="card rounded-2xl p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">Interactive API Builder</h2>
+          <p class="text-xs text-slate-400">Select your provider, model, role/system prompt, and parameters — copy ready-to-run code or test live.</p>
+        </div>
+        <button id="runLiveBtn" onclick="runLiveTest()"
+          class="bg-gradient-to-r from-pink-600 to-violet-600 hover:from-pink-500 hover:to-violet-500 px-4 py-2 rounded-xl text-xs font-semibold transition">
+          ▶ Test Live Request
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Left Controls -->
+        <div class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Endpoint Format</label>
+              <select id="docEndpoint" onchange="generateCode()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full">
+                <option value="/api/chat">POST /api/chat (Simple REST)</option>
+                <option value="/v1/chat/completions">POST /v1/chat/completions (OpenAI SDK)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Provider</label>
+              <select id="docProvider" onchange="onDocProviderChange()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full">
+                <option value="auto">Auto (Keyless Fallback)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400">Model</label>
+              <button type="button" onclick="loadDocModels()" class="text-[11px] text-pink-300 hover:underline">↻ Refresh models</button>
+            </div>
+            <select id="docModelSelect" onchange="if(this.value){document.getElementById('docModel').value=this.value; generateCode();}"
+              class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 w-full mb-1.5">
+              <option value="kilo-auto/free">kilo-auto/free</option>
+            </select>
+            <input id="docModel" type="text" value="kilo-auto/free" oninput="generateCode()"
+              placeholder="Or type any custom model ID"
+              class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Role Preset</label>
+              <select id="docRolePreset" onchange="applyRolePreset()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full">
+                <option value="assistant">Helpful Assistant</option>
+                <option value="coder">Senior Software Engineer</option>
+                <option value="reviewer">Code Reviewer</option>
+                <option value="json">Strict JSON Extractor</option>
+                <option value="tutor">Concise Tutor</option>
+                <option value="custom">Custom Role</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Message Role</label>
+              <select id="docMsgRole" onchange="generateCode()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full">
+                <option value="user">user</option>
+                <option value="assistant">assistant</option>
+                <option value="system">system</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">System Prompt (Role Instructions)</label>
+            <textarea id="docSystemPrompt" rows="2" oninput="document.getElementById('docRolePreset').value='custom'; generateCode();"
+              class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full resize-none">You are a helpful, concise AI assistant.</textarea>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">User Prompt / Message</label>
+            <input id="docPrompt" type="text" value="Explain REST APIs in 2 sentences." oninput="generateCode()"
+              class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Max Tokens</label>
+              <input id="docMaxTokens" type="number" value="1024" min="1" max="32768" oninput="generateCode()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Temperature (<span id="tempVal">0.7</span>)</label>
+              <input id="docTemp" type="range" min="0" max="2" step="0.1" value="0.7"
+                oninput="document.getElementById('tempVal').textContent=this.value; generateCode();"
+                class="w-full mt-2 accent-pink-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Secret (Optional)</label>
+              <input id="docSecret" type="password" placeholder="Bearer token" oninput="generateCode()"
+                class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Generated Code & Live Output -->
+        <div class="flex flex-col space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex gap-1.5 text-xs">
+              <button onclick="setCodeLang('curl')" id="tab-curl" class="code-tab-active px-3 py-1.5 rounded-lg border border-white/10">cURL</button>
+              <button onclick="setCodeLang('js')" id="tab-js" class="px-3 py-1.5 rounded-lg border border-white/10 text-slate-300">JavaScript</button>
+              <button onclick="setCodeLang('python')" id="tab-python" class="px-3 py-1.5 rounded-lg border border-white/10 text-slate-300">Python</button>
+              <button onclick="setCodeLang('openai')" id="tab-openai" class="px-3 py-1.5 rounded-lg border border-white/10 text-slate-300">OpenAI SDK</button>
+            </div>
+            <button onclick="copyText(document.getElementById('codeOutput').textContent, 'Copied code snippet!')"
+              class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200">Copy Code</button>
+          </div>
+
+          <pre id="codeOutput" class="bg-slate-950/95 border border-white/10 rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto flex-1 min-h-[220px]"></pre>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">Live Response</span>
+              <span id="liveMeta" class="text-[11px] text-slate-400">Click "Test Live Request" above</span>
+            </div>
+            <pre id="liveOutput" class="bg-slate-950/95 border border-white/10 rounded-xl p-3.5 text-xs text-slate-200 overflow-x-auto max-h-52">{ "status": "waiting" }</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Endpoints Reference -->
+    <section class="card rounded-2xl p-5 space-y-4">
+      <h2 class="text-base font-semibold text-white">All API Endpoints</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-white/10 text-slate-400 uppercase text-[11px]">
+              <th class="py-2.5 pr-4">Method</th>
+              <th class="py-2.5 pr-4">Path</th>
+              <th class="py-2.5 pr-4">Description</th>
+              <th class="py-2.5">Key Parameters / Response</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5 text-slate-300">
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/</td>
+              <td class="py-3 pr-4">Interactive Web Playground</td>
+              <td class="py-3 text-slate-400">HTML UI for testing models &amp; providers</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/guide <span class="text-slate-500">(/documentation)</span></td>
+              <td class="py-3 pr-4">Full Developer Documentation</td>
+              <td class="py-3 text-slate-400">This interactive docs &amp; code builder page</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/docs</td>
+              <td class="py-3 pr-4">Swagger / OpenAPI UI</td>
+              <td class="py-3 text-slate-400">Auto-generated OpenAPI 3.1 schema</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/api/health <span class="text-slate-500">(/health)</span></td>
+              <td class="py-3 pr-4">Health &amp; Status Check</td>
+              <td class="py-3 text-slate-400">Returns <code class="text-pink-300">status</code>, <code class="text-pink-300">default_model</code>, <code class="text-pink-300">providers_count</code></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/api/providers</td>
+              <td class="py-3 pr-4">List All Providers</td>
+              <td class="py-3 text-slate-400">Returns all 11 providers (<code class="text-pink-300">id</code>, <code class="text-pink-300">name</code>, <code class="text-pink-300">default_model</code>, <code class="text-pink-300">models_url</code>)</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/api/models?provider=&lt;id&gt;</td>
+              <td class="py-3 pr-4">List Provider Models</td>
+              <td class="py-3 text-slate-400">Returns <code class="text-pink-300">free_models</code> (surely working) &amp; <code class="text-pink-300">might_work_models</code></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 font-mono">POST</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/api/chat</td>
+              <td class="py-3 pr-4">Unified Chat Completion</td>
+              <td class="py-3 text-slate-400">Body: <code class="text-pink-300">prompt</code> or <code class="text-pink-300">messages</code>, <code class="text-pink-300">system_prompt</code>, <code class="text-pink-300">provider</code>, <code class="text-pink-300">model</code>, <code class="text-pink-300">max_tokens</code>, <code class="text-pink-300">temperature</code></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 font-mono">POST</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/v1/chat/completions</td>
+              <td class="py-3 pr-4">OpenAI-Compatible Chat</td>
+              <td class="py-3 text-slate-400">Drop-in OpenAI format; optional <code class="text-pink-300">provider</code> field</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">GET</span></td>
+              <td class="py-3 pr-4 font-mono text-white">/v1/models</td>
+              <td class="py-3 pr-4">OpenAI-Compatible Models</td>
+              <td class="py-3 text-slate-400">Optional <code class="text-pink-300">?provider=&lt;id&gt;</code>; returns <code class="text-pink-300">{"object":"list","data":[...]}</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Supported Providers Directory -->
+    <section class="card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-white">Supported Providers (11 Total)</h2>
+        <span class="text-xs text-slate-400">Pass <code class="text-pink-300">provider</code> in request body, or omit for Auto Fallback</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-white/10 text-slate-400 uppercase text-[11px]">
+              <th class="py-2 pr-4">Provider ID</th>
+              <th class="py-2 pr-4">Name</th>
+              <th class="py-2 pr-4">Default Model</th>
+              <th class="py-2">Model List</th>
+            </tr>
+          </thead>
+          <tbody id="providersTableBody" class="divide-y divide-white/5 text-slate-300"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ROLE_PRESETS = {
+      assistant: 'You are a helpful, concise AI assistant.',
+      coder: 'You are a senior software engineer. Provide clean, production-ready code with brief explanations.',
+      reviewer: 'You are a strict code reviewer. Point out bugs, security issues, and edge cases concisely.',
+      json: 'You are a strict JSON API. Always respond with valid JSON only, with no markdown fences or extra text.',
+      tutor: 'You are a patient tutor. Explain concepts step-by-step using simple examples.',
+    };
+
+    let providersMap = {};
+    let currentLang = 'curl';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const origin = window.location.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : 'http://localhost:8000';
+      document.getElementById('baseUrlInput').value = origin;
+      loadDocProviders();
+      generateCode();
+    });
+
+    function copyText(text, msg) {
+      navigator.clipboard?.writeText(text);
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function applyRolePreset() {
+      const key = document.getElementById('docRolePreset').value;
+      if (ROLE_PRESETS[key]) {
+        document.getElementById('docSystemPrompt').value = ROLE_PRESETS[key];
+      }
+      generateCode();
+    }
+
+    function setCodeLang(lang) {
+      currentLang = lang;
+      for (const l of ['curl', 'js', 'python', 'openai']) {
+        const el = document.getElementById(`tab-${l}`);
+        if (l === lang) {
+          el.className = 'code-tab-active px-3 py-1.5 rounded-lg border border-white/10';
+        } else {
+          el.className = 'px-3 py-1.5 rounded-lg border border-white/10 text-slate-300';
+        }
+      }
+      generateCode();
+    }
+
+    async function loadDocProviders() {
+      try {
+        const res = await fetch('/api/providers');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data.providers || [];
+        const sel = document.getElementById('docProvider');
+        const tbody = document.getElementById('providersTableBody');
+        sel.innerHTML = '<option value="auto">Auto (Keyless Fallback)</option>';
+        tbody.innerHTML = '';
+        providersMap = {};
+
+        for (const p of list) {
+          providersMap[p.id] = p;
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.name} (${p.id})`;
+          sel.appendChild(opt);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-2.5 pr-4 font-mono text-pink-300">${p.id}</td>
+            <td class="py-2.5 pr-4 text-white">${p.name}</td>
+            <td class="py-2.5 pr-4 font-mono text-emerald-300">${p.default_model.replace(/</g, '&lt;')}</td>
+            <td class="py-2.5">${p.models_url ? `<a href="${p.models_url}" target="_blank" class="text-sky-300 hover:underline">${p.models_url}</a>` : '<span class="text-slate-500">Built-in</span>'}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      } catch {}
+    }
+
+    function onDocProviderChange() {
+      const pid = document.getElementById('docProvider').value;
+      const modelInput = document.getElementById('docModel');
+      const sel = document.getElementById('docModelSelect');
+      if (pid === 'auto') {
+        modelInput.value = 'kilo-auto/free';
+        sel.innerHTML = '<option value="kilo-auto/free">kilo-auto/free (auto fallback)</option>';
+        generateCode();
+        return;
+      }
+      const p = providersMap[pid];
+      if (p) modelInput.value = p.default_model;
+      generateCode();
+      loadDocModels();
+    }
+
+    async function loadDocModels() {
+      const pid = document.getElementById('docProvider').value;
+      if (!pid || pid === 'auto') return;
+      const sel = document.getElementById('docModelSelect');
+      sel.innerHTML = '<option value="">Loading...</option>';
+      try {
+        const res = await fetch(`/api/models?provider=${encodeURIComponent(pid)}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const freeModels = data.free_models || (data.models || []).filter(m => m.tier !== 'might_work');
+        const mightWork = data.might_work_models || (data.models || []).filter(m => m.tier === 'might_work');
+        sel.innerHTML = '';
+
+        const addGrp = (label, items) => {
+          if (!items.length) return;
+          const g = document.createElement('optgroup');
+          g.label = label;
+          for (const m of items) {
+            const o = document.createElement('option');
+            o.value = m.id;
+            o.textContent = m.name && m.name !== m.id ? `${m.id} — ${m.name}` : m.id;
+            g.appendChild(o);
+          }
+          sel.appendChild(g);
+        };
+        addGrp(`Surely Working (${freeModels.length})`, freeModels);
+        addGrp(`Might Work — Sign-in / Paid / Unverified (${mightWork.length})`, mightWork);
+
+        const cur = document.getElementById('docModel').value.trim();
+        if ((freeModels.length || mightWork.length) && (!cur || cur === '<worker-model>')) {
+          const first = freeModels[0] || mightWork[0];
+          document.getElementById('docModel').value = first.id;
+          sel.value = first.id;
+        } else if (cur) {
+          sel.value = cur;
+        }
+        generateCode();
+      } catch {
+        const p = providersMap[pid];
+        sel.innerHTML = `<option value="${p?.default_model || ''}">${p?.default_model || 'Default'}</option>`;
+      }
+    }
+
+    function buildPayload() {
+      const endpoint = document.getElementById('docEndpoint').value;
+      const pid = document.getElementById('docProvider').value;
+      const model = document.getElementById('docModel').value.trim() || 'kilo-auto/free';
+      const sys = document.getElementById('docSystemPrompt').value.trim();
+      const msgRole = document.getElementById('docMsgRole').value;
+      const prompt = document.getElementById('docPrompt').value.trim() || 'Hello!';
+      const maxTokens = parseInt(document.getElementById('docMaxTokens').value, 10) || 1024;
+      const temp = parseFloat(document.getElementById('docTemp').value) || 0.7;
+
+      const messages = [];
+      if (endpoint === '/v1/chat/completions' && sys) {
+        messages.push({ role: 'system', content: sys });
+      }
+      messages.push({ role: msgRole, content: prompt });
+
+      const body = { model, messages, max_tokens: maxTokens, temperature: temp };
+      if (endpoint === '/api/chat' && sys) {
+        body.system_prompt = sys;
+      }
+      if (pid && pid !== 'auto') {
+        body.provider = pid;
+      }
+      return { endpoint, body };
+    }
+
+    function generateCode() {
+      const base = document.getElementById('baseUrlInput').value || 'http://localhost:8000';
+      const secret = document.getElementById('docSecret').value.trim();
+      const { endpoint, body } = buildPayload();
+      const url = `${base}${endpoint}`;
+      const jsonStr = JSON.stringify(body, null, 2);
+
+      let out = '';
+      if (currentLang === 'curl') {
+        const authLine = secret ? ` \\\n  -H "Authorization: Bearer ${secret}"` : '';
+        out = `curl -X POST ${url} \\\n  -H "Content-Type: application/json"${authLine} \\\n  -d '${jsonStr}'`;
+      } else if (currentLang === 'js') {
+        const hdrs = secret
+          ? `{ "Content-Type": "application/json", "Authorization": "Bearer ${secret}" }`
+          : `{ "Content-Type": "application/json" }`;
+        out = `const res = await fetch("${url}", {\n  method: "POST",\n  headers: ${hdrs},\n  body: JSON.stringify(${jsonStr})\n});\nconst data = await res.json();\nconsole.log(data);`;
+      } else if (currentLang === 'python') {
+        const hdrs = secret
+          ? `{"Content-Type": "application/json", "Authorization": "Bearer ${secret}"}`
+          : `{"Content-Type": "application/json"}`;
+        out = `import requests\n\nres = requests.post(\n    "${url}",\n    headers=${hdrs},\n    json=${jsonStr}\n)\nprint(res.json())`;
+      } else if (currentLang === 'openai') {
+        const extra = body.provider ? `,\n    extra_body={"provider": "${body.provider}"}` : '';
+        out = `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${base}/v1",\n    api_key="${secret || 'not-needed'}",\n)\n\nres = client.chat.completions.create(\n    model="${body.model}",\n    messages=${JSON.stringify(body.messages, null, 4).replace(/\n/g, '\n    ')},\n    max_tokens=${body.max_tokens},\n    temperature=${body.temperature}${extra}\n)\nprint(res.choices[0].message.content)`;
+      }
+      document.getElementById('codeOutput').textContent = out;
+    }
+
+    async function runLiveTest() {
+      const btn = document.getElementById('runLiveBtn');
+      const meta = document.getElementById('liveMeta');
+      const out = document.getElementById('liveOutput');
+      const { endpoint, body } = buildPayload();
+      const secret = document.getElementById('docSecret').value.trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+
+      btn.disabled = true;
+      btn.textContent = 'Running...';
+      meta.textContent = `Sending to ${endpoint}...`;
+      const t0 = performance.now();
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        const ms = Math.round(performance.now() - t0);
+        meta.textContent = `HTTP ${res.status} • ${ms}ms`;
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        meta.textContent = 'Request failed';
+        out.textContent = JSON.stringify({ error: err.message }, null, 2);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '▶ Test Live Request';
+      }
+    }
+  </script>
+</body>
+
+</html>
