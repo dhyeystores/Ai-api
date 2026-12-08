@@ -230,23 +230,40 @@
         const res = await fetch(`/api/models?provider=${encodeURIComponent(pid)}`);
         if (!res.ok) throw new Error('Failed to load models');
         const data = await res.json();
+        const freeModels = data.free_models || (data.models || []).filter(m => m.tier !== 'might_work');
+        const mightWorkModels = data.might_work_models || (data.models || []).filter(m => m.tier === 'might_work');
         const models = data.models || [];
         modelSelect.innerHTML = '';
         dataList.innerHTML = '';
-        for (const m of models) {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.name && m.name !== m.id ? `${m.id} — ${m.name}` : m.id;
-          modelSelect.appendChild(opt);
 
-          const dopt = document.createElement('option');
-          dopt.value = m.id;
-          dataList.appendChild(dopt);
-        }
+        const addGroup = (label, items) => {
+          if (!items.length) return;
+          const grp = document.createElement('optgroup');
+          grp.label = label;
+          for (const m of items) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.name && m.name !== m.id ? `${m.id} — ${m.name}` : m.id;
+            grp.appendChild(opt);
+
+            const dopt = document.createElement('option');
+            dopt.value = m.id;
+            dataList.appendChild(dopt);
+          }
+          modelSelect.appendChild(grp);
+        };
+
+        addGroup(`Surely Working (${freeModels.length})`, freeModels);
+        addGroup(`Might Work — Sign-in / Paid / Unverified (${mightWorkModels.length})`, mightWorkModels);
+
         const cur = document.getElementById('aiModel').value.trim();
         if (models.length && (!cur || cur === '<worker-model>')) {
-          document.getElementById('aiModel').value = models[0].id;
+          const firstFree = freeModels[0] || models[0];
+          document.getElementById('aiModel').value = firstFree.id;
+          modelSelect.value = firstFree.id;
           updateCurlSnippet();
+        } else if (cur) {
+          modelSelect.value = cur;
         }
       } catch {
         const p = aiProvidersMap[pid];
