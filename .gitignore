@@ -1,0 +1,7 @@
+.vercel
+.env*
+__pycache__/
+*.pyc
+*.db
+device.id
+sse_last.log

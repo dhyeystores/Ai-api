@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI API — Free Keyless Multi-Provider Gateway</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #1e1b4b 0%, #09090b 48%, #020617 100%);
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+
+<body class="text-slate-100 antialiased">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900/95 border border-white/10 px-4 py-3 text-sm shadow-2xl">
+    <div class="flex items-center gap-2.5">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <header class="card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500 via-violet-500 to-indigo-500 flex items-center justify-center font-bold text-lg shadow-lg shadow-pink-500/20">
+          AI
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">AI API Gateway</h1>
+          <p class="text-xs text-slate-400">10 Free Keyless Providers + GPT-6 • OpenAI & REST Compatible</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs">
+        <span id="aiHealthPill" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-white/10">Checking...</span>
+        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">Swagger /docs ↗</a>
+        <a href="/api/providers" target="_blank" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200">/api/providers ↗</a>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Left Config Card -->
+      <div class="card rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-white">Configuration</h2>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Chat Endpoint</label>
+          <div class="flex gap-1.5">
+            <input id="endpointPreview" type="text" readonly
+              class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-emerald-300 w-full" />
+            <button onclick="copyEndpoint()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs">Copy</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Provider</label>
+          <select id="aiProvider" onchange="onProviderChange()"
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white w-full">
+            <option value="auto">Auto (Keyless Fallback)</option>
+          </select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400">Model</label>
+            <div class="flex items-center gap-2">
+              <a id="aiModelDocsLink" href="#" target="_blank" rel="noopener"
+                class="text-[11px] text-pink-300 hover:underline hidden">Model list ↗</a>
+              <button type="button" onclick="refreshProviderModels()"
+                class="text-[11px] text-slate-400 hover:text-white">↻ Refresh</button>
+            </div>
+          </div>
+          <select id="aiModelSelect" onchange="if(this.value) { document.getElementById('aiModel').value = this.value; updateCurlSnippet(); }"
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-full mb-1.5">
+            <option value="kilo-auto/free">kilo-auto/free</option>
+          </select>
+          <input id="aiModel" type="text" value="kilo-auto/free" list="aiModelList" oninput="updateCurlSnippet()"
+            placeholder="Model ID (or pick above)"
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white w-full" />
+          <datalist id="aiModelList"></datalist>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">System Prompt</label>
+          <textarea id="aiSystemPrompt" rows="2"
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white w-full resize-none">You are a helpful, concise AI assistant.</textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">API Secret (Optional)</label>
+          <input id="aiSecret" type="password" placeholder="AI_API_SECRET (if configured)"
+            class="bg-slate-950/90 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white w-full" />
+        </div>
+        <button onclick="clearAiChat()" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300">
+          Clear Conversation
+        </button>
+      </div>
+
+      <!-- Right Chat Tester -->
+      <div class="card rounded-2xl p-5 lg:col-span-2 flex flex-col h-[560px]">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Live API Sandbox</h3>
+            <p id="aiModelMeta" class="text-[11px] text-slate-400">Ready • Multi-provider keyless routing</p>
+          </div>
+        </div>
+        <div id="aiMessages" class="flex-1 overflow-y-auto space-y-3 pr-1">
+          <div class="text-center text-xs text-slate-500 my-12">Send a message below to test the AI API live.</div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-white/10 flex gap-2">
+          <input id="aiInput" type="text" placeholder="Ask anything..."
+            onkeydown="if(event.key==='Enter') sendAiTest()"
+            class="bg-slate-950/90 border border-white/10 focus:border-pink-500/60 focus:outline-none rounded-xl px-3.5 py-2 text-sm flex-1" />
+          <button id="aiSendBtn" onclick="sendAiTest()"
+            class="bg-gradient-to-r from-pink-600 to-violet-600 hover:from-pink-500 hover:to-violet-500 px-5 py-2 rounded-xl text-sm font-semibold transition">
+            Send
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Endpoint Example -->
+    <div class="card rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">Quick cURL Example</h3>
+        <button onclick="copyCurl()" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300">Copy cURL</button>
+      </div>
+      <pre id="curlSnippet" class="bg-slate-950/90 border border-white/10 rounded-xl p-3.5 text-xs text-emerald-300 overflow-x-auto"></pre>
+    </div>
+  </div>
+
+  <script>
+    let aiHistory = [];
+    let aiProvidersMap = {};
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const origin = window.location.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : 'http://localhost:8000';
+      document.getElementById('endpointPreview').value = `${origin}/api/chat`;
+      checkAiHealth();
+      loadAiProviders();
+      updateCurlSnippet();
+    });
+
+    function showStatus(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      document.getElementById('toastText').textContent = msg;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    async function checkAiHealth() {
+      const pill = document.getElementById('aiHealthPill');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (res.ok && data.status === 'ok') {
+          pill.textContent = `Online • ${data.providers_count || 11} providers`;
+          pill.className = 'px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          return;
+        }
+      } catch {}
+      pill.textContent = 'Offline';
+      pill.className = 'px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+    }
+
+    async function loadAiProviders() {
+      try {
+        const res = await fetch('/api/providers');
+        if (!res.ok) return;
+        const data = await res.json();
+        const sel = document.getElementById('aiProvider');
+        const list = data.providers || [];
+        aiProvidersMap = {};
+        sel.innerHTML = '<option value="auto">Auto (Keyless Fallback)</option>';
+        for (const p of list) {
+          aiProvidersMap[p.id] = p;
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.name;
+          sel.appendChild(opt);
+        }
+        onProviderChange();
+      } catch {}
+    }
+
+    function onProviderChange() {
+      const pid = document.getElementById('aiProvider').value;
+      const docsLink = document.getElementById('aiModelDocsLink');
+      const modelInput = document.getElementById('aiModel');
+      const modelSelect = document.getElementById('aiModelSelect');
+      if (pid === 'auto') {
+        docsLink.classList.add('hidden');
+        modelInput.value = 'kilo-auto/free';
+        modelSelect.innerHTML = '<option value="kilo-auto/free">kilo-auto/free (auto fallback)</option>';
+        document.getElementById('aiModelList').innerHTML = '';
+        updateCurlSnippet();
+        return;
+      }
+      const p = aiProvidersMap[pid];
+      if (p) {
+        modelInput.value = p.default_model;
+        if (p.models_url) {
+          docsLink.href = p.models_url;
+          docsLink.classList.remove('hidden');
+        } else {
+          docsLink.classList.add('hidden');
+        }
+      }
+      updateCurlSnippet();
+      refreshProviderModels();
+    }
+
+    async function refreshProviderModels() {
+      const pid = document.getElementById('aiProvider').value;
+      if (!pid || pid === 'auto') return;
+      const modelSelect = document.getElementById('aiModelSelect');
+      const dataList = document.getElementById('aiModelList');
+      modelSelect.innerHTML = '<option value="">Loading models...</option>';
+      try {
+        const res = await fetch(`/api/models?provider=${encodeURIComponent(pid)}`);
+        if (!res.ok) throw new Error('Failed to load models');
+        const data = await res.json();
+        const models = data.models || [];
+        modelSelect.innerHTML = '';
+        dataList.innerHTML = '';
+        for (const m of models) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name && m.name !== m.id ? `${m.id} — ${m.name}` : m.id;
+          modelSelect.appendChild(opt);
+
+          const dopt = document.createElement('option');
+          dopt.value = m.id;
+          dataList.appendChild(dopt);
+        }
+        const cur = document.getElementById('aiModel').value.trim();
+        if (models.length && (!cur || cur === '<worker-model>')) {
+          document.getElementById('aiModel').value = models[0].id;
+          updateCurlSnippet();
+        }
+      } catch {
+        const p = aiProvidersMap[pid];
+        const fallback = p ? p.default_model : '';
+        modelSelect.innerHTML = `<option value="${fallback}">${fallback || 'Default model'}</option>`;
+      }
+    }
+
+    function updateCurlSnippet() {
+      const url = document.getElementById('endpointPreview').value || 'http://localhost:8000/api/chat';
+      const pid = document.getElementById('aiProvider').value;
+      const model = document.getElementById('aiModel').value.trim() || 'kilo-auto/free';
+      const payload = { prompt: 'hello', model };
+      if (pid && pid !== 'auto') payload.provider = pid;
+      document.getElementById('curlSnippet').textContent =
+        `curl -X POST ${url} \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(payload)}'`;
+    }
+
+    function copyEndpoint() {
+      navigator.clipboard?.writeText(document.getElementById('endpointPreview').value);
+      showStatus('Copied endpoint URL!');
+    }
+
+    function copyCurl() {
+      navigator.clipboard?.writeText(document.getElementById('curlSnippet').textContent);
+      showStatus('Copied cURL command!');
+    }
+
+    function clearAiChat() {
+      aiHistory = [];
+      document.getElementById('aiMessages').innerHTML =
+        '<div class="text-center text-xs text-slate-500 my-12">Send a message below to test the AI API live.</div>';
+    }
+
+    function renderAiMessages() {
+      const box = document.getElementById('aiMessages');
+      box.innerHTML = aiHistory.map(m => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+              isUser
+                ? 'bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-br-sm'
+                : 'bg-slate-800/90 border border-white/10 text-slate-100 rounded-bl-sm'
+            }">${m.content.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendAiTest() {
+      const input = document.getElementById('aiInput');
+      const btn = document.getElementById('aiSendBtn');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      aiHistory.push({ role: 'user', content: text });
+      renderAiMessages();
+
+      btn.disabled = true;
+      btn.textContent = '...';
+      const headers = { 'Content-Type': 'application/json' };
+      const secret = document.getElementById('aiSecret').value.trim();
+      if (secret) headers['Authorization'] = `Bearer ${secret}`;
+
+      const providerVal = document.getElementById('aiProvider').value;
+      const modelVal = document.getElementById('aiModel').value.trim() || 'kilo-auto/free';
+
+      try {
+        const t0 = performance.now();
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            messages: aiHistory,
+            system_prompt: document.getElementById('aiSystemPrompt').value.trim(),
+            model: modelVal,
+            provider: providerVal === 'auto' ? null : providerVal,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'AI request failed');
+        const ms = Math.round(performance.now() - t0);
+        const provLabel = data.provider ? `${data.provider} • ` : '';
+        document.getElementById('aiModelMeta').textContent = `Resolved: ${provLabel}${data.model || modelVal} • ${ms}ms`;
+        aiHistory.push({ role: 'assistant', content: data.content || '(empty)' });
+        renderAiMessages();
+      } catch (err) {
+        showStatus(err.message || 'AI test failed', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+      }
+    }
+  </script>
+</body>
+
+</html>
