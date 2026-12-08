@@ -407,13 +407,42 @@ async def list_providers() -> dict[str, Any]:
     }
 
 
+def _is_zero_price(val: Any) -> bool:
+    if val is None:
+        return False
+    try:
+        return float(val) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
 def _parse_provider_models(p: ProviderConfig, payload: Any) -> list[dict[str, str]]:
     models: list[dict[str, str]] = []
     if p.models_kind == "openai" and isinstance(payload, dict):
         for m in payload.get("data") or []:
-            if isinstance(m, dict) and m.get("id"):
-                mid = str(m["id"])
-                models.append({"id": mid, "name": str(m.get("name") or mid)})
+            if not isinstance(m, dict) or not m.get("id"):
+                continue
+            mid = str(m["id"])
+            if p.id == "kilo":
+                pricing = m.get("pricing") or {}
+                is_free = (
+                    ":free" in mid.lower()
+                    or "/free" in mid.lower()
+                    or (_is_zero_price(pricing.get("prompt")) and _is_zero_price(pricing.get("completion")))
+                )
+                if not is_free:
+                    continue
+            elif p.id == "llm7":
+                mtype = m.get("model_type")
+                if mtype and mtype != "chat":
+                    continue
+                if m.get("tier") == "pro":
+                    continue
+            elif p.id == "ovh":
+                low = mid.lower()
+                if any(k in low for k in ("stable-diffusion", "whisper", "bge-", "embed")):
+                    continue
+            models.append({"id": mid, "name": str(m.get("name") or mid)})
     elif p.models_kind == "list" and isinstance(payload, list):
         for m in payload:
             if isinstance(m, dict):
@@ -428,6 +457,13 @@ def _parse_provider_models(p: ProviderConfig, payload: Any) -> list[dict[str, st
             mid = str(m["name"])
             workers = m.get("count", 0)
             models.append({"id": mid, "name": f"{mid} ({workers} workers)"})
+
+    if p.default_model and p.default_model != "<worker-model>":
+        idx = next((i for i, m in enumerate(models) if m["id"] == p.default_model), None)
+        if idx is not None and idx > 0:
+            models.insert(0, models.pop(idx))
+        elif idx is None and models:
+            models.insert(0, {"id": p.default_model, "name": p.default_model})
     return models
 
 
